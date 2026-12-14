@@ -379,7 +379,8 @@ fn test_delay_executor_cancel_after_start_preserves_running_task() {
             let entered = entered_rx.recv_timeout(Duration::from_secs(5));
             let cancellation = handle.cancel();
             let _ = release_tx.send(());
-            // Collect get on an observer thread so this test's waiting remains bounded.
+            // Collect get on an observer thread so this test's waiting remains
+            // bounded.
             std::thread::spawn(move || {
                 let _ = value_tx.send(handle.get());
             });
