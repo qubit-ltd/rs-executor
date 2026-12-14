@@ -171,11 +171,11 @@ impl Executor for ScheduleExecutor {
 mod cancellation_cleanup_tests {
     use std::io;
     use std::sync::Arc;
-    use std::sync::atomic::AtomicUsize;
-    use std::sync::atomic::Ordering;
     use std::sync::mpsc;
     use std::thread;
     use std::time::Duration;
+
+    use qubit_atomic::atomic::primitive::AtomicUsize;
 
     use crate::CancelResult;
     use crate::TaskExecutionError;
@@ -205,7 +205,7 @@ mod cancellation_cleanup_tests {
         let worker = thread::spawn(move || {
             worker_wait.wait_then_run(Duration::from_secs(3600), slot, move || {
                 let _keep = &probe;
-                task_calls.fetch_add(1, Ordering::AcqRel);
+                task_calls.fetch_add(1);
                 Ok::<usize, io::Error>(42)
             });
         });
@@ -216,6 +216,6 @@ mod cancellation_cleanup_tests {
         worker.join().expect("worker should contain callable drop panic");
 
         assert!(matches!(handle.get(), Err(TaskExecutionError::Cancelled)));
-        assert_eq!(calls.load(Ordering::Acquire), 0);
+        assert_eq!(calls.load(), 0);
     }
 }

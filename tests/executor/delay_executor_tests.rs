@@ -10,11 +10,11 @@
 use std::io;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 use std::time::Instant;
+
+use qubit_atomic::atomic::primitive::AtomicUsize;
 
 use qubit_executor::CancelResult;
 use qubit_executor::TaskExecutionError;
@@ -88,11 +88,11 @@ impl Drop for ReleaseGuard {
 
 impl TaskHook for FinishedCount {
     fn on_started(&self, _task_id: TaskId) {
-        self.started.fetch_add(1, Ordering::AcqRel);
+        self.started.fetch_add(1);
     }
 
     fn on_finished(&self, _task_id: TaskId, _status: TaskStatus) {
-        self.count.fetch_add(1, Ordering::AcqRel);
+        self.count.fetch_add(1);
         let _ = self.signal.send(());
     }
 }
@@ -212,7 +212,7 @@ fn test_delay_executor_cancellation_handle_race_preserves_result_and_callable_ef
             let handle = executor
                 .call(move || {
                     let _ = &probe;
-                    calls_for_task.fetch_add(1, Ordering::AcqRel);
+                    calls_for_task.fetch_add(1);
                     Ok::<usize, io::Error>(42)
                 })
                 .expect("worker thread should spawn");
@@ -226,11 +226,11 @@ fn test_delay_executor_cancellation_handle_race_preserves_result_and_callable_ef
             match cancellation {
                 CancelResult::Cancelled => {
                     assert!(matches!(result, Err(TaskExecutionError::Cancelled)));
-                    assert_eq!(calls.load(Ordering::Acquire), 0);
+                    assert_eq!(calls.load(), 0);
                 }
                 CancelResult::AlreadyRunning | CancelResult::AlreadyFinished => {
                     assert!(matches!(result, Ok(42)));
-                    assert_eq!(calls.load(Ordering::Acquire), 1);
+                    assert_eq!(calls.load(), 1);
                 }
                 CancelResult::Unsupported => {
                     panic!("tracked delay task cancellation should be supported")
@@ -239,7 +239,7 @@ fn test_delay_executor_cancellation_handle_race_preserves_result_and_callable_ef
             finished_rx
                 .recv_timeout(Duration::from_secs(5))
                 .expect("task should emit its finished event");
-            assert_eq!(hook.count.load(Ordering::Acquire), 1);
+            assert_eq!(hook.count.load(), 1);
         },
     )
     .expect("watchdog should observe cancellation test finish");
@@ -270,7 +270,7 @@ fn test_cancellation_handle_preserves_cancelled_callable_drop_panic_contract() {
             let handle = executor
                 .call(move || {
                     let _keep = &probe;
-                    task_calls.fetch_add(1, Ordering::AcqRel);
+                    task_calls.fetch_add(1);
                     Ok::<usize, io::Error>(42)
                 })
                 .expect("worker thread should spawn");
@@ -286,9 +286,9 @@ fn test_cancellation_handle_preserves_cancelled_callable_drop_panic_contract() {
 
             assert_eq!(cancellation, CancelResult::Cancelled);
             assert!(matches!(result, Err(TaskExecutionError::Cancelled)));
-            assert_eq!(calls.load(Ordering::Acquire), 0);
-            assert_eq!(hook.started.load(Ordering::Acquire), 0);
-            assert_eq!(hook.count.load(Ordering::Acquire), 1);
+            assert_eq!(calls.load(), 0);
+            assert_eq!(hook.started.load(), 0);
+            assert_eq!(hook.count.load(), 1);
         },
     )
     .expect("watchdog should observe cancellation test finish");
@@ -319,7 +319,7 @@ fn test_delay_executor_cancellation_handle_releases_long_delayed_callable() {
             let handle = executor
                 .call(move || {
                     let _ = &probe;
-                    calls_for_task.fetch_add(1, Ordering::AcqRel);
+                    calls_for_task.fetch_add(1);
                     Ok::<usize, io::Error>(42)
                 })
                 .expect("worker thread should spawn");
@@ -328,9 +328,9 @@ fn test_delay_executor_cancellation_handle_releases_long_delayed_callable() {
             let result = handle.get();
             let released = dropped_rx.recv_timeout(Duration::from_secs(5)).is_ok();
             let finished = finished_rx.recv_timeout(Duration::from_secs(5)).is_ok();
-            let executions = calls.load(Ordering::Acquire);
-            let started = hook.started.load(Ordering::Acquire);
-            let finished_count = hook.count.load(Ordering::Acquire);
+            let executions = calls.load();
+            let started = hook.started.load();
+            let finished_count = hook.count.load();
 
             assert_eq!(cancellation, CancelResult::Cancelled);
             assert!(matches!(result, Err(TaskExecutionError::Cancelled)));
@@ -372,7 +372,7 @@ fn test_delay_executor_cancel_after_start_preserves_running_task() {
                     release_rx
                         .recv_timeout(Duration::from_secs(5))
                         .expect("task should be released");
-                    task_calls.fetch_add(1, Ordering::AcqRel);
+                    task_calls.fetch_add(1);
                     Ok::<usize, io::Error>(42)
                 })
                 .expect("worker should spawn");
@@ -391,9 +391,9 @@ fn test_delay_executor_cancel_after_start_preserves_running_task() {
             assert_eq!(cancellation, CancelResult::AlreadyRunning);
             assert!(matches!(result, Ok(Ok(42))));
             assert!(finished.is_ok(), "finished event should arrive");
-            assert_eq!(calls.load(Ordering::Acquire), 1);
-            assert_eq!(hook.started.load(Ordering::Acquire), 1);
-            assert_eq!(hook.count.load(Ordering::Acquire), 1);
+            assert_eq!(calls.load(), 1);
+            assert_eq!(hook.started.load(), 1);
+            assert_eq!(hook.count.load(), 1);
         },
     )
     .expect("watchdog should observe cancellation test finish");
