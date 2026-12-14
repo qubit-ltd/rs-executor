@@ -87,7 +87,7 @@ fn assert_panic_waker_path(action: impl FnOnce(TaskSlot<usize, io::Error>), stat
     let hook = Arc::new(FinishCounter::default());
     let (handle, slot) = TaskEndpointPair::<usize, io::Error>::with_hook(hook.clone()).into_tracked_parts();
     slot.accept();
-    let mut future = Box::pin(handle.into_future());
+    let mut future = std::pin::pin!(handle.into_future());
     let invoked = Arc::new(AtomicBool::new(false));
     let waker = Waker::from(Arc::new(PanicWake {
         invoked: Arc::clone(&invoked),
@@ -133,7 +133,7 @@ fn test_running_drop_contains_waker_panic() {
     let (handle, slot) = TaskEndpointPair::<usize, io::Error>::with_hook(hook.clone()).into_tracked_parts();
     slot.accept();
     let running = slot.try_start().ok().expect("pending task should start");
-    let mut future = Box::pin(handle.into_future());
+    let mut future = std::pin::pin!(handle.into_future());
     let invoked = Arc::new(AtomicBool::new(false));
     let waker = Waker::from(Arc::new(PanicWake {
         invoked: Arc::clone(&invoked),
@@ -179,7 +179,7 @@ fn test_endpoint_drop_publishes_outside_provider_lock() {
         Duration::from_secs(15),
         || {
             let (handle, slot) = TaskEndpointPair::<usize, ()>::new().into_parts();
-            let mut future = Box::pin(handle.into_future());
+            let mut future = std::pin::pin!(handle.into_future());
             let provider_slot = Arc::new(Mutex::new(Some(slot)));
             let invoked = Arc::new(AtomicBool::new(false));
             let returned = Arc::new(AtomicBool::new(false));
