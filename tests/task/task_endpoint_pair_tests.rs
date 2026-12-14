@@ -5,13 +5,12 @@
 //
 //    Licensed under the Apache License, Version 2.0.
 // =============================================================================
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::future::IntoFuture;
 use std::io;
 use std::sync::Arc;
 use std::sync::Barrier;
 use std::sync::Mutex;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -271,7 +270,7 @@ fn run_endpoint_pair_start_cancel_race() {
         let worker = std::thread::spawn(move || {
             worker_barrier.wait();
             let ran = completion.run(|| {
-                worker_calls.fetch_add(1, Ordering::SeqCst);
+                worker_calls.seq_cst().fetch_add(1);
                 Ok(42)
             });
             done_tx.send(ran).expect("race observer remains alive");
@@ -284,7 +283,7 @@ fn run_endpoint_pair_start_cancel_race() {
         worker.join().expect("race worker finishes");
         if cancel == CancelResult::Cancelled {
             assert!(!ran);
-            assert_eq!(body_calls.load(Ordering::SeqCst), 0);
+            assert_eq!(body_calls.load_seq_cst(), 0);
             assert_eq!(handle.status(), TaskStatus::Cancelled);
             assert!(matches!(handle.get(), Err(TaskExecutionError::Cancelled)));
         } else {
@@ -293,7 +292,7 @@ fn run_endpoint_pair_start_cancel_race() {
                 CancelResult::AlreadyRunning | CancelResult::AlreadyFinished
             ));
             assert!(ran);
-            assert_eq!(body_calls.load(Ordering::SeqCst), 1);
+            assert_eq!(body_calls.load_seq_cst(), 1);
             assert_eq!(handle.status(), TaskStatus::Succeeded);
             assert_eq!(handle.get().expect("runner publishes success"), 42);
         }
@@ -394,7 +393,7 @@ fn run_spi_acceptance_before_publication() {
             worker_barrier.wait();
             done_tx
                 .send(slot.run(|| {
-                    worker_calls.fetch_add(1, Ordering::SeqCst);
+                    worker_calls.seq_cst().fetch_add(1);
                     Ok(42)
                 }))
                 .expect("race observer remains alive");
@@ -408,7 +407,7 @@ fn run_spi_acceptance_before_publication() {
 
         if cancel == CancelResult::Cancelled {
             assert!(!ran);
-            assert_eq!(body_calls.load(Ordering::SeqCst), 0);
+            assert_eq!(body_calls.load_seq_cst(), 0);
             assert!(matches!(handle.get(), Err(TaskExecutionError::Cancelled)));
         } else {
             assert!(matches!(
@@ -416,7 +415,7 @@ fn run_spi_acceptance_before_publication() {
                 CancelResult::AlreadyRunning | CancelResult::AlreadyFinished
             ));
             assert!(ran);
-            assert_eq!(body_calls.load(Ordering::SeqCst), 1);
+            assert_eq!(body_calls.load_seq_cst(), 1);
             assert_eq!(handle.get().expect("runner publishes success"), 42);
         }
         let events = hook.events();

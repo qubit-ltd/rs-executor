@@ -7,6 +7,8 @@
 // =============================================================================
 //! Regression tests for result publication when a registered Waker panics.
 
+use qubit_atomic::atomic::primitive::AtomicBool;
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::future::Future;
 use std::future::IntoFuture;
 use std::io;
@@ -14,9 +16,6 @@ use std::panic;
 use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::task::Context;
 use std::task::Poll;
 use std::task::Wake;
@@ -40,16 +39,16 @@ struct FinishCounter {
 
 impl TaskHook for FinishCounter {
     fn on_accepted(&self, _: TaskId) {
-        self.accepted.fetch_add(1, Ordering::SeqCst);
+        self.accepted.seq_cst().fetch_add(1);
     }
 
     fn on_started(&self, _: TaskId) {
-        self.started.fetch_add(1, Ordering::SeqCst);
+        self.started.seq_cst().fetch_add(1);
     }
 
     fn on_finished(&self, _: TaskId, status: TaskStatus) {
         *self.status.lock().expect("status lock should not be poisoned") = Some(status);
-        self.finished.fetch_add(1, Ordering::SeqCst);
+        self.finished.seq_cst().fetch_add(1);
     }
 }
 
@@ -63,15 +62,15 @@ impl Wake for PanicWake {
     }
 
     fn wake_by_ref(self: &Arc<Self>) {
-        self.invoked.store(true, Ordering::SeqCst);
+        self.invoked.store_seq_cst(true);
         panic!("registered result waker panic");
     }
 }
 
 fn assert_hook(hook: &FinishCounter, started: usize, status: TaskStatus) {
-    assert_eq!(hook.accepted.load(Ordering::SeqCst), 1);
-    assert_eq!(hook.started.load(Ordering::SeqCst), started);
-    assert_eq!(hook.finished.load(Ordering::SeqCst), 1);
+    assert_eq!(hook.accepted.load_seq_cst(), 1);
+    assert_eq!(hook.started.load_seq_cst(), started);
+    assert_eq!(hook.finished.load_seq_cst(), 1);
     assert_eq!(
         *hook.status.lock().expect("status lock should not be poisoned"),
         Some(status)
@@ -98,7 +97,7 @@ fn assert_panic_waker_path(action: impl FnOnce(TaskSlot<usize, io::Error>), stat
 
     let outcome = panic::catch_unwind(AssertUnwindSafe(|| action(slot)));
     assert!(outcome.is_ok(), "publication must contain the Waker panic");
-    assert!(invoked.load(Ordering::SeqCst), "registered Waker must be invoked");
+    assert!(invoked.load_seq_cst(), "registered Waker must be invoked");
     assert_hook(&hook, started, status);
 
     let normal_waker = Waker::noop();
@@ -144,7 +143,7 @@ fn test_running_drop_contains_waker_panic() {
 
     let outcome = panic::catch_unwind(AssertUnwindSafe(|| drop(running)));
     assert!(outcome.is_ok(), "running endpoint drop must contain the Waker panic");
-    assert!(invoked.load(Ordering::SeqCst), "registered Waker must be invoked");
+    assert!(invoked.load_seq_cst(), "registered Waker must be invoked");
     assert_hook(&hook, 1, TaskStatus::Dropped);
     assert!(matches!(
         Future::poll(future.as_mut(), &mut Context::from_waker(Waker::noop())),
@@ -165,9 +164,9 @@ impl Wake for ProviderReenterWake {
     }
 
     fn wake_by_ref(self: &Arc<Self>) {
-        self.invoked.store(true, Ordering::SeqCst);
+        self.invoked.store_seq_cst(true);
         let _guard = self.provider_slot.lock().expect("provider lock should be available");
-        self.returned.store(true, Ordering::SeqCst);
+        self.returned.store_seq_cst(true);
     }
 }
 
@@ -197,8 +196,8 @@ fn test_endpoint_drop_publishes_outside_provider_lock() {
                 guard.take().expect("provider owns endpoint")
             };
             drop(detached);
-            assert!(invoked.load(Ordering::SeqCst));
-            assert!(returned.load(Ordering::SeqCst));
+            assert!(invoked.load_seq_cst());
+            assert!(returned.load_seq_cst());
             assert!(matches!(
                 Future::poll(future.as_mut(), &mut Context::from_waker(Waker::noop())),
                 Poll::Ready(Err(TaskExecutionError::Dropped)),

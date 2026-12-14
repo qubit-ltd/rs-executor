@@ -7,12 +7,11 @@
 // =============================================================================
 //! Tests for task runner utilities.
 
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::io;
 use std::panic;
 use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 
 use qubit_executor::CancelResult;
 use qubit_executor::TaskExecutionError;
@@ -40,16 +39,16 @@ struct FinishCounter {
 
 impl TaskHook for FinishCounter {
     fn on_accepted(&self, _: TaskId) {
-        self.accepted.fetch_add(1, Ordering::SeqCst);
+        self.accepted.seq_cst().fetch_add(1);
     }
 
     fn on_started(&self, _: TaskId) {
-        self.started.fetch_add(1, Ordering::SeqCst);
+        self.started.seq_cst().fetch_add(1);
     }
 
     fn on_finished(&self, _: TaskId, status: TaskStatus) {
         *self.status.lock().expect("status lock should not be poisoned") = Some(status);
-        self.finished.fetch_add(1, Ordering::SeqCst);
+        self.finished.seq_cst().fetch_add(1);
     }
 }
 
@@ -70,9 +69,9 @@ impl Drop for SecondaryPayload {
 }
 
 fn assert_finished_once(hook: &FinishCounter, status: TaskStatus) {
-    assert_eq!(hook.accepted.load(Ordering::SeqCst), 1);
-    assert_eq!(hook.started.load(Ordering::SeqCst), 1);
-    assert_eq!(hook.finished.load(Ordering::SeqCst), 1);
+    assert_eq!(hook.accepted.load_seq_cst(), 1);
+    assert_eq!(hook.started.load_seq_cst(), 1);
+    assert_eq!(hook.finished.load_seq_cst(), 1);
     assert_eq!(
         *hook.status.lock().expect("status lock should not be poisoned"),
         Some(status)
@@ -88,7 +87,7 @@ fn assert_cancelled_cleanup_is_contained<P>(probe: P, via_slot: bool) {
     let task_calls = Arc::clone(&calls);
     let task = move || {
         let _keep = &probe;
-        task_calls.fetch_add(1, Ordering::SeqCst);
+        task_calls.seq_cst().fetch_add(1);
         Ok::<usize, io::Error>(42)
     };
     let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
@@ -107,12 +106,12 @@ fn assert_cancelled_cleanup_is_contained<P>(probe: P, via_slot: bool) {
         }
     };
     assert!(!published, "cancelled task must not start or republish a result");
-    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    assert_eq!(calls.load_seq_cst(), 0);
     assert_eq!(handle.status(), TaskStatus::Cancelled);
     assert!(matches!(handle.get(), Err(TaskExecutionError::Cancelled)));
-    assert_eq!(hook.accepted.load(Ordering::SeqCst), 1);
-    assert_eq!(hook.started.load(Ordering::SeqCst), 0);
-    assert_eq!(hook.finished.load(Ordering::SeqCst), 1);
+    assert_eq!(hook.accepted.load_seq_cst(), 1);
+    assert_eq!(hook.started.load_seq_cst(), 0);
+    assert_eq!(hook.finished.load_seq_cst(), 1);
     assert_eq!(
         *hook.status.lock().expect("status lock should not be poisoned"),
         Some(TaskStatus::Cancelled),
