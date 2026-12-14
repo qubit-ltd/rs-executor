@@ -27,12 +27,12 @@ pub(crate) fn discard_panic_payload(payload: Box<dyn Any + Send>) {
 #[cfg(test)]
 mod tests {
     use std::panic;
-    use std::sync::atomic::AtomicUsize;
-    use std::sync::atomic::Ordering;
+
+    use qubit_atomic::atomic::primitive::AtomicUsize;
 
     use super::discard_panic_payload;
 
-    static SECONDARY_DROP_COUNT: AtomicUsize = AtomicUsize::new(0);
+    static SECONDARY_DROP_COUNT: AtomicUsize = AtomicUsize::const_new(0);
 
     struct PanicsWithSecondaryPayload;
 
@@ -46,19 +46,19 @@ mod tests {
 
     impl Drop for SecondaryPayload {
         fn drop(&mut self) {
-            SECONDARY_DROP_COUNT.fetch_add(1, Ordering::Relaxed);
+            SECONDARY_DROP_COUNT.relaxed().fetch_add(1);
             panic!("secondary payload must be forgotten");
         }
     }
 
     #[test]
     fn test_discard_panic_payload_forgets_secondary_payload() {
-        SECONDARY_DROP_COUNT.store(0, Ordering::Relaxed);
+        SECONDARY_DROP_COUNT.store_relaxed(0);
         let payload = panic::catch_unwind(|| panic::panic_any(PanicsWithSecondaryPayload))
             .expect_err("panic payload should be captured");
 
         discard_panic_payload(payload);
 
-        assert_eq!(SECONDARY_DROP_COUNT.load(Ordering::Relaxed), 0);
+        assert_eq!(SECONDARY_DROP_COUNT.load_relaxed(), 0);
     }
 }

@@ -8,8 +8,8 @@
 use std::error::Error;
 use std::fmt::Debug;
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
+
+use qubit_atomic::atomic::primitive::AtomicUsize;
 
 use qubit_executor::RejectedTask;
 use qubit_executor::SubmissionError;
@@ -54,24 +54,24 @@ fn test_drop_and_into_parts_preserve_captured_state() {
     struct DropProbe(Arc<AtomicUsize>);
     impl Drop for DropProbe {
         fn drop(&mut self) {
-            self.0.fetch_add(1, Ordering::SeqCst);
+            self.0.seq_cst().fetch_add(1);
         }
     }
 
-    let drops = Arc::new(AtomicUsize::new(0));
+    let drops = Arc::new(AtomicUsize::const_new(0));
     let captured = DropProbe(Arc::clone(&drops));
     let task = move || {
         let _ = &captured;
         Ok::<usize, ()>(42)
     };
     let rejected = RejectedTask::new(SubmissionError::Saturated, task);
-    assert_eq!(drops.load(Ordering::SeqCst), 0);
+    assert_eq!(drops.load_seq_cst(), 0);
     let (reason, task) = rejected.into_parts();
     assert_eq!(reason, SubmissionError::Saturated);
-    assert_eq!(drops.load(Ordering::SeqCst), 0);
+    assert_eq!(drops.load_seq_cst(), 0);
     assert_eq!(task(), Ok(42));
     drop(task);
-    assert_eq!(drops.load(Ordering::SeqCst), 1);
+    assert_eq!(drops.load_seq_cst(), 1);
 }
 
 #[test]
@@ -79,16 +79,16 @@ fn test_dropping_rejected_task_drops_callable_once() {
     struct DropProbe(Arc<AtomicUsize>);
     impl Drop for DropProbe {
         fn drop(&mut self) {
-            self.0.fetch_add(1, Ordering::SeqCst);
+            self.0.seq_cst().fetch_add(1);
         }
     }
 
-    let drops = Arc::new(AtomicUsize::new(0));
+    let drops = Arc::new(AtomicUsize::const_new(0));
     let captured = DropProbe(Arc::clone(&drops));
     let task = move || {
         let _ = &captured;
         Ok::<(), ()>(())
     };
     drop(RejectedTask::new(SubmissionError::Shutdown, task));
-    assert_eq!(drops.load(Ordering::SeqCst), 1);
+    assert_eq!(drops.load_seq_cst(), 1);
 }
