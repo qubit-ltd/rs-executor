@@ -797,8 +797,9 @@ mod tests {
                     let _ = worker_exited_tx.send(());
                 });
                 let waiter_entered = waiter_entered_rx.recv_timeout(Duration::from_secs(5));
-                // The worker holds the monitor while entering the waiter. This read
-                // completes only after wait_for releases the monitor to sleep.
+                // The worker holds the monitor while entering the waiter. This
+                // read completes only after wait_for releases the monitor to
+                // sleep.
                 let (probe_tx, probe_rx) = mpsc::channel();
                 let probe_core = Arc::clone(&core);
                 let probe = thread::spawn(move || {
@@ -960,7 +961,8 @@ mod tests {
                 let worker_joined = if worker_exited.is_ok() {
                     Some(worker.join())
                 } else {
-                    // Keep the test bounded if even the fallback cannot recover the worker.
+                    // Keep the test bounded if even the fallback cannot recover
+                    // the worker.
                     drop(worker);
                     None
                 };
