@@ -60,7 +60,7 @@ qubit-atomic = { version = "^0.19", path = "../rs-atomic" }
 qubit-collections = "^0.2"
 qubit-function = "^0.18"
 qubit-lock = { default-features = false, features = ["monitor", "parking-lot"], version = "^0.14" }
-qubit-fast-cas = "^0.3"
+qubit-fast-cas = { version = "^0.4", path = "../rs-fast-cas" }
 qubit-state-machine = { version = "^0.11", default-features = false, features = ["fast"] }
 
 [dev-dependencies]
