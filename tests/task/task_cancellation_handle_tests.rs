@@ -5,11 +5,11 @@
 //
 //    Licensed under the Apache License, Version 2.0.
 // =============================================================================
-use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::sync::Arc;
 use std::sync::Barrier;
 use std::thread;
 
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use qubit_executor::CancelResult;
 use qubit_executor::TaskCancellationHandle;
 use qubit_executor::TaskExecutionError;

@@ -7,12 +7,12 @@
 // =============================================================================
 //! Tests generic async waiting through executor-service handle types.
 
-use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::future::IntoFuture;
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::Duration;
 
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use qubit_executor::CancelResult;
 use qubit_executor::CancellableTaskHandle;
 use qubit_executor::ExecutorService;

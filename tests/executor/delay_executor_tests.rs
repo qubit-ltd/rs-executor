@@ -15,7 +15,6 @@ use std::time::Duration;
 use std::time::Instant;
 
 use qubit_atomic::atomic::primitive::AtomicUsize;
-
 use qubit_executor::CancelResult;
 use qubit_executor::TaskExecutionError;
 use qubit_executor::TaskStatus;

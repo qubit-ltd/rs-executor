@@ -10,7 +10,6 @@ use std::fmt::Debug;
 use std::sync::Arc;
 
 use qubit_atomic::atomic::primitive::AtomicUsize;
-
 use qubit_executor::RejectedTask;
 use qubit_executor::SubmissionError;
 

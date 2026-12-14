@@ -7,12 +7,12 @@
 // =============================================================================
 //! Tests for task runner utilities.
 
-use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::io;
 use std::panic;
 use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
 
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use qubit_executor::CancelResult;
 use qubit_executor::TaskExecutionError;
 use qubit_executor::TaskStatus;

@@ -13,12 +13,11 @@ use std::sync::mpsc;
 use std::time::Duration;
 use std::time::Instant;
 
-use qubit_atomic::atomic::primitive::AtomicBool;
-
 use log::LevelFilter;
 use log::Log;
 use log::Metadata;
 use log::Record;
+use qubit_atomic::atomic::primitive::AtomicBool;
 use qubit_executor::DelayExecutor;
 use qubit_executor::DirectExecutor;
 use qubit_executor::Executor;

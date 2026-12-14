@@ -7,7 +7,6 @@
 // =============================================================================
 //! Tests for task handle and completion behavior.
 
-use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::future::Future;
 use std::future::IntoFuture;
 use std::io;
@@ -20,6 +19,7 @@ use std::task::Waker;
 use std::thread;
 use std::time::Duration;
 
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use qubit_executor::CancelResult;
 use qubit_executor::TaskExecutionError;
 use qubit_executor::TaskStatus;

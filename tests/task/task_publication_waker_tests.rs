@@ -7,8 +7,6 @@
 // =============================================================================
 //! Regression tests for result publication when a registered Waker panics.
 
-use qubit_atomic::atomic::primitive::AtomicBool;
-use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::future::Future;
 use std::future::IntoFuture;
 use std::io;
@@ -22,6 +20,8 @@ use std::task::Wake;
 use std::task::Waker;
 use std::time::Duration;
 
+use qubit_atomic::atomic::primitive::AtomicBool;
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use qubit_executor::TaskExecutionError;
 use qubit_executor::TaskStatus;
 use qubit_executor::hook::TaskHook;

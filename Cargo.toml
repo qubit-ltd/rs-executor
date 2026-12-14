@@ -32,6 +32,12 @@ include = [
 [package.metadata.rs-infra-dependency]
 # The standalone fixture is checked with its sibling adapter checkouts in its own CI job.
 
+[workspace]
+exclude = ["target/markdown-example-check"]
+
+[workspace.metadata.rs-infra.path-dependencies]
+"../rs-atomic" = { git = "https://github.com/qubit-ltd/rs-atomic.git" }
+
 [lib]
 name = "qubit_executor"
 doctest = true
