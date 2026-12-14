@@ -7,14 +7,13 @@
 // =============================================================================
 use std::hint::black_box;
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 use std::time::Instant;
 
 mod statistics;
 
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use qubit_executor::CancelResult;
 use qubit_executor::ExecutorService;
 use qubit_executor::ScheduledExecutorService;
@@ -211,7 +210,7 @@ struct DropProbe(Arc<AtomicUsize>);
 
 impl Drop for DropProbe {
     fn drop(&mut self) {
-        self.0.fetch_add(1, Ordering::SeqCst);
+        self.0.seq_cst().fetch_add(1);
     }
 }
 
@@ -285,7 +284,7 @@ fn cancel_round(service: &SingleThreadScheduledExecutorService) -> (Duration, Du
         ));
     }
     assert_eq!(
-        dropped.load(Ordering::SeqCst),
+        dropped.load_seq_cst(),
         CANCEL_TASKS,
         "all captured probes should be dropped"
     );

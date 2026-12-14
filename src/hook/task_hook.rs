@@ -48,8 +48,7 @@ use crate::service::SubmissionError;
 /// # Examples
 ///
 /// ```rust
-/// use std::sync::atomic::AtomicUsize;
-/// use std::sync::atomic::Ordering;
+/// use qubit_atomic::atomic::primitive::AtomicUsize;
 ///
 /// use qubit_executor::hook::TaskHook;
 /// use qubit_executor::hook::TaskId;
@@ -58,13 +57,13 @@ use crate::service::SubmissionError;
 ///
 /// impl TaskHook for RecordingHook {
 ///     fn on_accepted(&self, _task_id: TaskId) {
-///         self.0.fetch_add(1, Ordering::Relaxed);
+///         self.0.relaxed().fetch_add(1);
 ///     }
 /// }
 ///
 /// let hook = RecordingHook(AtomicUsize::new(0));
 /// hook.on_accepted(TaskId::new(1));
-/// assert_eq!(hook.0.load(Ordering::Relaxed), 1);
+/// assert_eq!(hook.0.load_relaxed(), 1);
 /// ```
 pub trait TaskHook: Send + Sync + 'static {
     /// Called after a task is accepted.
