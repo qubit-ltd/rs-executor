@@ -7,7 +7,6 @@
 // =============================================================================
 use std::io;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 
 use qubit_atomic::Atomic;
 use qubit_executor::executor::DirectExecutor;
@@ -22,7 +21,7 @@ fn test_executor_execute_default_delegates_to_call() {
 
     executor
         .execute(move || {
-            calls_for_task.fetch_add_with_ordering(1, Ordering::AcqRel);
+            calls_for_task.fetch_add(1);
             Ok::<(), io::Error>(())
         })
         .expect("direct executor should accept the runnable")

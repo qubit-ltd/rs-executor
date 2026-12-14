@@ -11,7 +11,6 @@ use std::io;
 use std::sync::Arc;
 use std::sync::Condvar;
 use std::sync::Mutex;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -36,15 +35,15 @@ struct CountingHook {
 
 impl TaskHook for CountingHook {
     fn on_accepted(&self, _task_id: TaskId) {
-        self.accepted.fetch_add_with_ordering(1, Ordering::AcqRel);
+        self.accepted.fetch_add(1);
     }
 
     fn on_rejected(&self, _error: &SubmissionError) {
-        self.rejected.fetch_add_with_ordering(1, Ordering::AcqRel);
+        self.rejected.fetch_add(1);
     }
 
     fn on_finished(&self, _task_id: TaskId, _status: TaskStatus) {
-        self.finished.fetch_add_with_ordering(1, Ordering::AcqRel);
+        self.finished.fetch_add(1);
     }
 }
 

@@ -9,7 +9,6 @@
 
 use std::io;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 use std::thread;
 
 use qubit_atomic::Atomic;
@@ -34,7 +33,7 @@ fn test_direct_executor_execute_runs_inline() {
                 caller_thread_id,
                 "direct execution must stay on the caller thread"
             );
-            value_for_task.fetch_add_with_ordering(1, Ordering::AcqRel);
+            value_for_task.fetch_add(1);
             Ok::<(), io::Error>(())
         })
         .expect("direct executor should accept runnable");
@@ -92,11 +91,11 @@ fn test_qubit_function_task_types_remain_compatible() {
     let first_value = Arc::clone(&value);
     let second_value = Arc::clone(&value);
     let runnable: BoxRunnable<io::Error> = BoxRunnable::new(move || {
-        first_value.fetch_add_with_ordering(1, Ordering::AcqRel);
+        first_value.fetch_add(1);
         Ok::<(), io::Error>(())
     })
     .and_then(move || {
-        second_value.fetch_add_with_ordering(1, Ordering::AcqRel);
+        second_value.fetch_add(1);
         Ok::<(), io::Error>(())
     });
 

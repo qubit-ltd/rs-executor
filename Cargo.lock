@@ -102,9 +102,7 @@ dependencies = [
 
 [[package]]
 name = "qubit-atomic"
-version = "0.17.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4b81fd24e2179ee885b78b672aacc27c9f62f41092ef1b258048d9743efe246"
+version = "0.19.0"
 dependencies = [
  "arc-swap",
  "portable-atomic",

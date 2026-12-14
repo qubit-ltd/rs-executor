@@ -52,7 +52,7 @@ impl TaskId {
 }
 
 /// Stores the next task identifier to allocate within this process.
-static NEXT_TASK_ID: AtomicU64 = AtomicU64::new(1);
+static NEXT_TASK_ID: AtomicU64 = AtomicU64::const_new(1);
 
 /// Allocates a fresh task id.
 ///
@@ -61,5 +61,5 @@ static NEXT_TASK_ID: AtomicU64 = AtomicU64::new(1);
 /// A task id unique within this process until the counter wraps.
 #[inline]
 pub(crate) fn next_task_id() -> TaskId {
-    TaskId(NEXT_TASK_ID.fetch_inc())
+    TaskId(NEXT_TASK_ID.relaxed().fetch_inc())
 }

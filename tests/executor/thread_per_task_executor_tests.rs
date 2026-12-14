@@ -11,7 +11,6 @@ use std::io;
 use std::sync::Arc;
 use std::sync::Condvar;
 use std::sync::Mutex;
-use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use qubit_atomic::Atomic;
@@ -26,7 +25,7 @@ use qubit_executor::hook::TaskId;
 use qubit_executor::service::ExecutorServiceBuilderError;
 use qubit_executor::service::SubmissionError;
 
-static SHARED_RUNNER_TASK_CALLS: AtomicUsize = AtomicUsize::new(0);
+static SHARED_RUNNER_TASK_CALLS: AtomicUsize = AtomicUsize::const_new(0);
 
 #[derive(Default)]
 struct CountingHook {
@@ -37,15 +36,15 @@ struct CountingHook {
 
 impl TaskHook for CountingHook {
     fn on_accepted(&self, _task_id: TaskId) {
-        self.accepted.fetch_add_with_ordering(1, Ordering::AcqRel);
+        self.accepted.fetch_add(1);
     }
 
     fn on_rejected(&self, _error: &SubmissionError) {
-        self.rejected.fetch_add_with_ordering(1, Ordering::AcqRel);
+        self.rejected.fetch_add(1);
     }
 
     fn on_finished(&self, _task_id: TaskId, _status: TaskStatus) {
-        self.finished.fetch_add_with_ordering(1, Ordering::AcqRel);
+        self.finished.fetch_add(1);
     }
 }
 
@@ -94,7 +93,7 @@ impl TaskHook for RecordingHook {
 }
 
 fn shared_runner_task() -> Result<usize, &'static str> {
-    match SHARED_RUNNER_TASK_CALLS.fetch_add_with_ordering(1, Ordering::AcqRel) {
+    match SHARED_RUNNER_TASK_CALLS.fetch_add(1) {
         0 => Ok(42),
         1 => Err("shared failure"),
         _ => panic!("shared panic"),
