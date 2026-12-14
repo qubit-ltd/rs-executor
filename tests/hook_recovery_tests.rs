@@ -9,11 +9,11 @@ use std::io;
 use std::panic;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 use std::time::Instant;
+
+use qubit_atomic::atomic::primitive::AtomicBool;
 
 use log::LevelFilter;
 use log::Log;
@@ -39,7 +39,7 @@ impl Log for PanickingLogger {
     }
 
     fn log(&self, _: &Record<'_>) {
-        if PANIC_WITH_DROP_PAYLOAD.load(Ordering::SeqCst) {
+        if PANIC_WITH_DROP_PAYLOAD.load_seq_cst() {
             panic::panic_any(PanicOnDrop);
         }
         panic!("logger panic");
@@ -49,7 +49,7 @@ impl Log for PanickingLogger {
 }
 
 static LOGGER: PanickingLogger = PanickingLogger;
-static PANIC_WITH_DROP_PAYLOAD: AtomicBool = AtomicBool::new(false);
+static PANIC_WITH_DROP_PAYLOAD: AtomicBool = AtomicBool::const_new(false);
 
 struct PanicOnDrop;
 
@@ -158,7 +158,7 @@ fn test_hook_recovery_survives_panicking_logger_and_releases_workers() {
     log::set_max_level(LevelFilter::Warn);
 
     for panic_payload_drop in [false, true] {
-        PANIC_WITH_DROP_PAYLOAD.store(panic_payload_drop, Ordering::SeqCst);
+        PANIC_WITH_DROP_PAYLOAD.store_seq_cst(panic_payload_drop);
 
         let (direct_hook, direct_finished_rx) = PanickingHook::with_finished_signal();
         let direct_hook = Arc::new(direct_hook);

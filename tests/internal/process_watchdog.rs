@@ -17,20 +17,20 @@ use std::process::Child;
 use std::process::Command;
 use std::process::ExitStatus;
 use std::process::Stdio;
-use std::sync::atomic::AtomicU64;
-use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
 
+use qubit_atomic::atomic::primitive::AtomicU64;
+
 const CHILD_MARKER_ENV: &str = "QUBIT_EXECUTOR_TEST_WATCHDOG_CHILD";
 const LOG_PREFIX: &str = "QUBIT_EXECUTOR_TEST_WATCHDOG_ENTERED:";
 /// Default deadline for a supervised integration-test child process.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(15);
 const POLL_INTERVAL: Duration = Duration::from_millis(10);
-static NEXT_LOG_ID: AtomicU64 = AtomicU64::new(0);
+static NEXT_LOG_ID: AtomicU64 = AtomicU64::const_new(0);
 
 /// Runs `body` in a supervised copy of the current integration-test binary.
 pub fn run_test(test_name: &str, marker: &str, timeout: Duration, body: impl FnOnce()) -> Result<(), String> {
@@ -159,7 +159,7 @@ impl TempLog {
             .unwrap_or_default()
             .as_nanos();
         loop {
-            let id = NEXT_LOG_ID.fetch_add(1, Ordering::Relaxed);
+            let id = NEXT_LOG_ID.relaxed().fetch_add(1);
             let path = env::temp_dir().join(format!(
                 "executor-test-watchdog-{}-{since_epoch}-{id}.log",
                 std::process::id()
