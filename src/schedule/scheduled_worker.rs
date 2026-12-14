@@ -154,13 +154,13 @@ where
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
-    use std::sync::atomic::AtomicBool;
-    use std::sync::atomic::AtomicUsize;
-    use std::sync::atomic::Ordering;
     use std::sync::mpsc;
     use std::thread;
     use std::time::Duration;
     use std::time::Instant;
+
+    use qubit_atomic::atomic::primitive::AtomicBool;
+    use qubit_atomic::atomic::primitive::AtomicUsize;
 
     use super::super::completable_scheduled_task::CompletableScheduledTask;
     use super::super::scheduled_task_entry::ScheduledTaskEntry;
@@ -212,7 +212,7 @@ mod tests {
                 .unwrap();
                 assert!(result.is_none());
                 assert_eq!(waits, 2);
-                assert_eq!(ran.load(Ordering::Acquire), 0);
+                assert_eq!(ran.load(), 0);
                 assert!(core.is_terminated());
                 drop(detached);
             },
@@ -257,7 +257,7 @@ mod tests {
                 .unwrap();
                 assert!(result.is_none());
                 assert_eq!(waits, 2);
-                assert_eq!(ran.load(Ordering::Acquire), 0);
+                assert_eq!(ran.load(), 0);
                 assert!(core.is_terminated());
                 drop(detached);
             },
@@ -367,7 +367,7 @@ mod tests {
                 if panic_on_run {
                     panic!("scheduled worker test panic");
                 }
-                ran.fetch_add(1, Ordering::AcqRel);
+                ran.fetch_add(1);
             }))
         }
 
@@ -429,7 +429,7 @@ mod tests {
                     Instant::now(),
                     Box::new(CompletableScheduledTask::new(
                         move || {
-                            task_calls.fetch_add(1, Ordering::AcqRel);
+                            task_calls.fetch_add(1);
                             Ok::<usize, ()>(42)
                         },
                         slot,
@@ -447,7 +447,7 @@ mod tests {
                 claimed();
                 drop(active);
 
-                assert_eq!(calls.load(Ordering::Acquire), 0);
+                assert_eq!(calls.load(), 0);
                 assert!(matches!(tracked.get(), Err(TaskExecutionError::Cancelled)));
                 assert!(!core.state.with_read(|state| state.worker_active));
             },
@@ -489,7 +489,7 @@ mod tests {
 
                 ScheduledWorker::run(Arc::clone(&core));
 
-                assert_eq!(ran.load(Ordering::Acquire), 1);
+                assert_eq!(ran.load(), 1);
                 assert!(!core.state.with_read(|state| state.worker_active));
                 assert!(core.is_terminated());
             },
@@ -531,7 +531,7 @@ mod tests {
 
                 ScheduledWorker::run(Arc::clone(&core));
 
-                assert_eq!(ran.load(Ordering::Acquire), 1);
+                assert_eq!(ran.load(), 1);
                 assert!(!core.state.with_read(|state| state.worker_active));
                 assert!(core.is_terminated());
             },
@@ -606,7 +606,7 @@ mod tests {
 
                 ScheduledWorker::run(Arc::clone(&core));
 
-                assert_eq!(ran.load(Ordering::Acquire), 1);
+                assert_eq!(ran.load(), 1);
                 assert!(core.is_terminated());
             },
         )
@@ -639,7 +639,7 @@ mod tests {
 
                 ScheduledWorker::run(Arc::clone(&core));
 
-                assert_eq!(ran.load(Ordering::Acquire), 1);
+                assert_eq!(ran.load(), 1);
                 assert!(!core.state.with_read(|state| state.worker_active));
                 assert!(core.is_terminated());
             },
@@ -920,7 +920,7 @@ mod tests {
                                 .expect("test should observe the first deadline wait");
                         }
                         let _ = state.wait_for(delay);
-                        if worker_fallback_exit.load(Ordering::Acquire) {
+                        if worker_fallback_exit.load() {
                             return Err(());
                         }
                         Ok(())
@@ -953,7 +953,7 @@ mod tests {
                 let _ = core.stop();
                 let mut worker_exited = worker_exited_rx.recv_timeout(Duration::from_millis(250));
                 if worker_exited.is_err() {
-                    fallback_exit.store(true, Ordering::Release);
+                    fallback_exit.store(true);
                     core.state.with_write_notify_all(|_| ());
                     worker_exited = worker_exited_rx.recv_timeout(Duration::from_secs(5));
                 }

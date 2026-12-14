@@ -12,12 +12,12 @@ use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
 use std::sync::Barrier;
 use std::sync::Weak;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 use std::time::Instant;
+
+use qubit_atomic::atomic::primitive::AtomicUsize;
 
 use qubit_executor::CancelResult;
 use qubit_executor::ExecutorService;
@@ -39,7 +39,7 @@ struct DropProbe(Arc<AtomicUsize>);
 impl Drop for DropProbe {
     /// Records destruction of the captured resource.
     fn drop(&mut self) {
-        self.0.fetch_add(1, Ordering::AcqRel);
+        self.0.fetch_add(1);
     }
 }
 
@@ -54,7 +54,7 @@ impl Drop for RejectedDropProbe {
         if let Some(service) = self.service.upgrade() {
             let _ = self.queued_count_tx.send(service.queued_count());
         }
-        self.drop_count.fetch_add(1, Ordering::AcqRel);
+        self.drop_count.fetch_add(1);
     }
 }
 
@@ -779,7 +779,7 @@ fn test_single_thread_scheduled_executor_service_cancel_releases_queued_entry() 
 
     assert_eq!(handle.cancel(), CancelResult::Cancelled);
     assert_eq!(service.queued_count(), 0);
-    assert_eq!(drops.load(Ordering::Acquire), 1);
+    assert_eq!(drops.load(), 1);
     service.shutdown();
     assert!(
         service.wait_termination_timeout(Duration::from_secs(5)),
@@ -840,8 +840,8 @@ fn test_scheduled_cancellation_handle_adapter_accounts_only_once() {
     let adapter = TaskCancellationHandle::new(move || {
         let result = inner.cancel();
         if result == CancelResult::Cancelled {
-            queued_for_callback.fetch_sub(1, Ordering::AcqRel);
-            callbacks_for_callback.fetch_add(1, Ordering::AcqRel);
+            queued_for_callback.fetch_sub(1);
+            callbacks_for_callback.fetch_add(1);
         }
         result
     });
@@ -869,8 +869,8 @@ fn test_scheduled_cancellation_handle_adapter_accounts_only_once() {
             .count(),
         1
     );
-    assert_eq!(queued.load(Ordering::Acquire), 0);
-    assert_eq!(callbacks.load(Ordering::Acquire), 1);
+    assert_eq!(queued.load(), 0);
+    assert_eq!(callbacks.load(), 1);
     assert_eq!(service.queued_count(), 0);
     drop(task);
     service.shutdown();
@@ -1251,7 +1251,7 @@ fn test_bounded_scheduled_service_rejects_with_shutdown_and_drops_outside_lock()
             let body_runs_for_task = Arc::clone(&body_runs);
             let result = service.schedule_callable(Duration::from_secs(3600), move || {
                 let _probe = probe.take();
-                body_runs_for_task.fetch_add(1, Ordering::AcqRel);
+                body_runs_for_task.fetch_add(1);
                 Ok::<(), ()>(())
             });
             assert!(matches!(result, Err(SubmissionError::Saturated)));
@@ -1261,8 +1261,8 @@ fn test_bounded_scheduled_service_rejects_with_shutdown_and_drops_outside_lock()
                     .expect("drop should query queue without deadlock"),
                 1
             );
-            assert_eq!(drop_count.load(Ordering::Acquire), 1);
-            assert_eq!(body_runs.load(Ordering::Acquire), 0);
+            assert_eq!(drop_count.load(), 1);
+            assert_eq!(body_runs.load(), 0);
             service.shutdown();
             assert!(matches!(
                 service.schedule_callable(Duration::ZERO, || Ok::<(), ()>(())),
