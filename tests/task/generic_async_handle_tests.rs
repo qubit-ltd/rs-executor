@@ -7,10 +7,9 @@
 // =============================================================================
 //! Tests generic async waiting through executor-service handle types.
 
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::future::IntoFuture;
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -223,13 +222,13 @@ async fn test_generic_cancellation_handle_cancels_after_timeout() {
     let task_calls = Arc::clone(&calls);
     let task = service
         .schedule_callable(Duration::from_secs(3600), move || {
-            task_calls.fetch_add(1, Ordering::SeqCst);
+            task_calls.seq_cst().fetch_add(1);
             Ok::<usize, ()>(42)
         })
         .unwrap();
 
     cancel_after_timeout(task).await;
-    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    assert_eq!(calls.load_seq_cst(), 0);
     service.shutdown();
     assert!(service.wait_termination_timeout(Duration::from_secs(5)));
 }

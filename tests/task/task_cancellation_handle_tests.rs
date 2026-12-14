@@ -5,10 +5,9 @@
 //
 //    Licensed under the Apache License, Version 2.0.
 // =============================================================================
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::sync::Arc;
 use std::sync::Barrier;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::thread;
 
 use qubit_executor::CancelResult;
@@ -109,7 +108,7 @@ fn test_cancellation_adapter_cleanup_runs_only_for_the_concurrent_winner() {
             struct DropSignal(Arc<AtomicUsize>);
             impl Drop for DropSignal {
                 fn drop(&mut self) {
-                    self.0.fetch_add(1, Ordering::SeqCst);
+                    self.0.seq_cst().fetch_add(1);
                 }
             }
 
@@ -123,7 +122,7 @@ fn test_cancellation_adapter_cleanup_runs_only_for_the_concurrent_winner() {
                 let _ = &signal;
                 let result = inner.cancel();
                 if result == CancelResult::Cancelled {
-                    cleanup.fetch_add(1, Ordering::SeqCst);
+                    cleanup.seq_cst().fetch_add(1);
                 }
                 result
             });
@@ -151,9 +150,9 @@ fn test_cancellation_adapter_cleanup_runs_only_for_the_concurrent_winner() {
                     .count(),
                 1
             );
-            assert_eq!(cleanup_count.load(Ordering::SeqCst), 1);
+            assert_eq!(cleanup_count.load_seq_cst(), 1);
             assert!(!slot.run(|| Ok(42)));
-            assert_eq!(drops.load(Ordering::SeqCst), 1);
+            assert_eq!(drops.load_seq_cst(), 1);
         },
     )
     .expect("watchdog should observe concurrent cancellation cleanup finish");
@@ -168,14 +167,14 @@ fn test_cancellation_adapter_cleanup_is_skipped_when_raw_cancel_wins_first() {
     let adapted = TaskCancellationHandle::new(move || {
         let result = inner.cancel();
         if result == CancelResult::Cancelled {
-            cleanup.fetch_add(1, Ordering::SeqCst);
+            cleanup.seq_cst().fetch_add(1);
         }
         result
     });
 
     assert_eq!(task.cancel(), CancelResult::Cancelled);
     assert_eq!(adapted.cancel(), CancelResult::AlreadyFinished);
-    assert_eq!(cleanup_count.load(Ordering::SeqCst), 0);
+    assert_eq!(cleanup_count.load_seq_cst(), 0);
     assert!(!slot.run(|| Ok(42)));
 }
 

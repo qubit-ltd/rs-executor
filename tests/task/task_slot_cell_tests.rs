@@ -5,11 +5,10 @@
 //
 //    Licensed under the Apache License, Version 2.0.
 // =============================================================================
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::io;
 use std::sync::Arc;
 use std::sync::Barrier;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::thread;
 
 use qubit_executor::CancelResult;
@@ -80,7 +79,7 @@ fn test_task_slot_cell_take_races_with_cancel() {
                 worker_barrier.wait();
                 worker_cell.take().is_some_and(|slot| {
                     slot.run(|| {
-                        worker_calls.fetch_add(1, Ordering::AcqRel);
+                        worker_calls.fetch_add(1);
                         Ok(42)
                     })
                 })
@@ -97,11 +96,11 @@ fn test_task_slot_cell_take_races_with_cancel() {
             if taken_and_run {
                 assert!(!cancelled);
                 assert!(matches!(handle.get(), Ok(42)));
-                assert_eq!(calls.load(Ordering::Acquire), 1);
+                assert_eq!(calls.load(), 1);
             } else {
                 assert!(cancelled);
                 assert!(matches!(handle.get(), Err(TaskExecutionError::Cancelled)));
-                assert_eq!(calls.load(Ordering::Acquire), 0);
+                assert_eq!(calls.load(), 0);
             }
             assert!(cell.take().is_none());
             assert!(cell.try_start().is_none());
@@ -133,7 +132,7 @@ fn test_task_slot_cell_start_races_with_cancel() {
                 worker_barrier.wait();
                 worker_cell.try_start().is_some_and(|running| {
                     running.run(|| {
-                        worker_calls.fetch_add(1, Ordering::AcqRel);
+                        worker_calls.fetch_add(1);
                         Ok(42)
                     })
                 })
@@ -151,11 +150,11 @@ fn test_task_slot_cell_start_races_with_cancel() {
             if started {
                 assert!(!cancelled);
                 assert!(matches!(result, Ok(42)));
-                assert_eq!(calls.load(Ordering::Acquire), 1);
+                assert_eq!(calls.load(), 1);
             } else {
                 assert!(cancelled);
                 assert!(matches!(result, Err(TaskExecutionError::Cancelled)));
-                assert_eq!(calls.load(Ordering::Acquire), 0);
+                assert_eq!(calls.load(), 0);
             }
             assert!(cell.take().is_none());
             assert!(cell.try_start().is_none());

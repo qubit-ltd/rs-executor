@@ -7,12 +7,11 @@
 // =============================================================================
 //! Tests for task handle and completion behavior.
 
+use qubit_atomic::atomic::primitive::AtomicUsize;
 use std::future::Future;
 use std::future::IntoFuture;
 use std::io;
 use std::sync::Arc;
-use std::sync::atomic::AtomicUsize;
-use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::task::Context;
 use std::task::Poll;
@@ -38,11 +37,11 @@ struct CountingWaker(AtomicUsize);
 
 impl Wake for CountingWaker {
     fn wake(self: Arc<Self>) {
-        self.0.fetch_add(1, Ordering::AcqRel);
+        self.0.fetch_add(1);
     }
 
     fn wake_by_ref(self: &Arc<Self>) {
-        self.0.fetch_add(1, Ordering::AcqRel);
+        self.0.fetch_add(1);
     }
 }
 
@@ -54,9 +53,9 @@ fn test_task_handle_future_pending_wakes_on_completion() {
     let waker = Waker::from(Arc::clone(&counter));
     let mut context = Context::from_waker(&waker);
     assert!(Future::poll(future.as_mut(), &mut context).is_pending());
-    let before = counter.0.load(Ordering::Acquire);
+    let before = counter.0.load();
     assert!(slot.run(|| Ok(42)));
-    assert!(counter.0.load(Ordering::Acquire) > before);
+    assert!(counter.0.load() > before);
     assert!(matches!(
         Future::poll(future.as_mut(), &mut context),
         Poll::Ready(Ok(42)),
@@ -71,9 +70,9 @@ fn test_task_handle_future_pending_wakes_when_slot_drops() {
     let waker = Waker::from(Arc::clone(&counter));
     let mut context = Context::from_waker(&waker);
     assert!(Future::poll(future.as_mut(), &mut context).is_pending());
-    let before = counter.0.load(Ordering::Acquire);
+    let before = counter.0.load();
     drop(slot);
-    assert!(counter.0.load(Ordering::Acquire) > before);
+    assert!(counter.0.load() > before);
     assert!(matches!(
         Future::poll(future.as_mut(), &mut context),
         Poll::Ready(Err(TaskExecutionError::Dropped)),
