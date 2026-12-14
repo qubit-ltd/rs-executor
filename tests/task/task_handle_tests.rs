@@ -48,7 +48,7 @@ impl Wake for CountingWaker {
 #[test]
 fn test_task_handle_future_pending_wakes_on_completion() {
     let (handle, slot) = TaskEndpointPair::<usize, io::Error>::new().into_parts();
-    let mut future = Box::pin(handle.into_future());
+    let mut future = std::pin::pin!(handle.into_future());
     let counter = Arc::new(CountingWaker::default());
     let waker = Waker::from(Arc::clone(&counter));
     let mut context = Context::from_waker(&waker);
@@ -65,7 +65,7 @@ fn test_task_handle_future_pending_wakes_on_completion() {
 #[test]
 fn test_task_handle_future_pending_wakes_when_slot_drops() {
     let (handle, slot) = TaskEndpointPair::<usize, io::Error>::new().into_parts();
-    let mut future = Box::pin(handle.into_future());
+    let mut future = std::pin::pin!(handle.into_future());
     let counter = Arc::new(CountingWaker::default());
     let waker = Waker::from(Arc::clone(&counter));
     let mut context = Context::from_waker(&waker);
@@ -83,7 +83,7 @@ fn test_task_handle_future_pending_wakes_when_slot_drops() {
 fn test_tracked_task_future_reports_dropped_before_first_poll() {
     let (handle, slot) = TaskEndpointPair::<usize, io::Error>::new().into_tracked_parts();
     drop(slot);
-    let mut future = Box::pin(handle.into_future());
+    let mut future = std::pin::pin!(handle.into_future());
     let counter = Arc::new(CountingWaker::default());
     let waker = Waker::from(Arc::clone(&counter));
     let mut context = Context::from_waker(&waker);
