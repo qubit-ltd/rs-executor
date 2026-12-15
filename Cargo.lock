@@ -102,7 +102,7 @@ dependencies = [
 
 [[package]]
 name = "qubit-atomic"
-version = "0.19.0"
+version = "0.19.1"
 dependencies = [
  "arc-swap",
  "portable-atomic",
@@ -110,9 +110,9 @@ dependencies = [
 
 [[package]]
 name = "qubit-clock"
-version = "0.13.7"
+version = "0.13.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0e0136a48bd424268e68d5cd2c77e68451a27119b6bca8f322dacf57e5160a7c"
+checksum = "eb3abdbbcae824018f603596acee48a0fe9473edde49b1c333863184b9d63c59"
 dependencies = [
  "qubit-collections",
  "thiserror",
@@ -120,9 +120,9 @@ dependencies = [
 
 [[package]]
 name = "qubit-collections"
-version = "0.2.7"
+version = "0.2.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c527754f2a853857f9bbb28c045b9e7bd025d9848ff8496b7cb675e9a3533e40"
+checksum = "9232700319ca90bc6dbbc9de15f7b5b5456abffb0a2f53b7f38f04fbcbcfccc8"
 dependencies = [
  "hashbrown",
 ]
@@ -146,21 +146,22 @@ dependencies = [
 
 [[package]]
 name = "qubit-fast-cas"
-version = "0.3.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9d0addbf59ca007f40e3adf0d9faef30b946f42bfb0a59b1b4276920a0bfa54"
+version = "0.4.0"
+dependencies = [
+ "qubit-atomic",
+]
 
 [[package]]
 name = "qubit-function"
-version = "0.18.7"
+version = "0.18.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7227ce653698731c28e1f13cb783286ef0320e3ae9ecf157061d7e007bea0be2"
+checksum = "859fc60a99190166a943eaad7606b5389a5fa76100b30190ad0f5e3323d53127"
 
 [[package]]
 name = "qubit-lock"
-version = "0.14.8"
+version = "0.14.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d924460f6338fba50b9ac3bd213af403eefe026c7f9eff4201d137a3ab0affef"
+checksum = "2936895487f13d1db015a8ee313704509fb442586b8c48227e67727dd7593526"
 dependencies = [
  "parking_lot",
  "qubit-clock",
@@ -169,8 +170,6 @@ dependencies = [
 [[package]]
 name = "qubit-state-machine"
 version = "0.11.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64ca13c0958dd6cb8e8c5ad5f1af7434f200c92c3199f3d45fc290a5a8eb7e27"
 dependencies = [
  "qubit-fast-cas",
  "thiserror",
@@ -245,9 +244,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.54.1"
+version = "1.54.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
 dependencies = [
  "pin-project-lite",
  "tokio-macros",
