@@ -57,11 +57,11 @@ oneshot = { version = "^0.2", features = ["async", "std"] }
 parking_lot = "^0.12"
 thiserror = "^2.0"
 
-qubit-atomic = { version = "^0.19", path = "../rs-atomic" }
+qubit-atomic = { version = "^0.19" }
 qubit-collections = "^0.3"
 qubit-function = "^0.19"
 qubit-lock = { default-features = false, features = ["monitor", "parking-lot"], version = "^0.15" }
-qubit-fast-cas = { version = "^0.4", path = "../rs-fast-cas" }
+qubit-fast-cas = { version = "^0.4" }
 qubit-state-machine = { version = "^0.11", path = "../rs-state-machine", default-features = false, features = ["fast"] }
 
 [dev-dependencies]
