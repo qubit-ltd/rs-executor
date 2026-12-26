@@ -1,6 +1,6 @@
 [package]
 name = "qubit-executor"
-version = "0.9.5"
+version = "0.9.6"
 edition = "2024"
 rust-version = "1.100.1"
 autobenches = false
@@ -8,7 +8,6 @@ authors = ["Haixing Hu <starfish.hu@gmail.com>"]
 license = "Apache-2.0"
 repository = "https://github.com/qubit-ltd/rs-executor"
 description = "Executor abstractions, task handles, and basic executor implementations for Qubit Rust libraries"
-homepage = "https://github.com/qubit-ltd/rs-executor"
 documentation = "https://docs.rs/qubit-executor"
 readme = "README.md"
 keywords = ["executor", "task", "concurrency", "service"]
@@ -62,7 +61,7 @@ qubit-collections = "^0.3"
 qubit-function = "^0.19"
 qubit-lock = { default-features = false, features = ["monitor", "parking-lot"], version = "^0.15" }
 qubit-fast-cas = { version = "^0.4" }
-qubit-state-machine = { version = "^0.11", path = "../rs-state-machine", default-features = false, features = ["fast"] }
+qubit-state-machine = { version = "^0.12", default-features = false, features = ["fast"] }
 
 [dev-dependencies]
 tokio = { version = "^1.54", features = ["macros", "rt-multi-thread", "time"] }
