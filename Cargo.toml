@@ -1,6 +1,6 @@
 [package]
 name = "qubit-executor"
-version = "0.9.6"
+version = "0.10.0"
 edition = "2024"
 rust-version = "1.100.1"
 autobenches = false
@@ -33,10 +33,6 @@ include = [
 
 [workspace]
 exclude = ["target/markdown-example-check"]
-
-[workspace.metadata.rs-infra.path-dependencies]
-"../rs-atomic" = { git = "https://github.com/qubit-ltd/rs-atomic.git" }
-"../rs-state-machine" = { git = "https://github.com/qubit-ltd/rs-state-machine.git" }
 
 [lib]
 name = "qubit_executor"
