@@ -25,7 +25,7 @@ class CheckMarkdownExamplesTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary_root = tempfile.TemporaryDirectory(prefix="markdown-check-test-")
         self.addCleanup(self.temporary_root.cleanup)
-        self.root = Path(self.temporary_root.name)
+        self.root = Path(self.temporary_root.name).resolve()
         (self.root / "Cargo.lock").write_text("version = 4\n", encoding="utf-8")
         for document in checker.DEFAULT_DOCUMENTS:
             path = self.root / document
