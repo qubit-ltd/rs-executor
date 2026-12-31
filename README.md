@@ -69,7 +69,7 @@ The crate does not provide a bounded thread pool, an async runtime, or forced in
 Add the published crate to `Cargo.toml`:
 
 ```toml
-qubit-executor = "^0.10"
+qubit-executor = "^0.11"
 ```
 
 The crate requires Rust 1.100.1 or newer. Building from source also requires a sibling `rs-atomic` checkout at `../rs-atomic`.

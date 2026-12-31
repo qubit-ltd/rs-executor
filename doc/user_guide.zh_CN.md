@@ -4,7 +4,7 @@
 
 ## 手册目标与读者
 
-本手册面向使用 `qubit-executor` `^0.10` 的 Rust 库作者和应用开发者，说明如何在执行策略抽象 `Executor` 与需要生命周期管理的 `ExecutorService` 之间做选择，如何读取任务结果、安排定时任务，以及如何在不假设丢弃 handle 会等待工作线程的前提下完成服务收尾。
+本手册面向使用 `qubit-executor` `^0.11` 的 Rust 库作者和应用开发者，说明如何在执行策略抽象 `Executor` 与需要生命周期管理的 `ExecutorService` 之间做选择，如何读取任务结果、安排定时任务，以及如何在不假设丢弃 handle 会等待工作线程的前提下完成服务收尾。
 
 这个 crate 提供的是执行抽象，不负责选择异步运行时、不提供有界线程池，也不能强制中断任意 Rust 代码。
 
@@ -66,7 +66,7 @@ Ok(())
 在 `Cargo.toml` 中加入：
 
 ```toml
-qubit-executor = "^0.10"
+qubit-executor = "^0.11"
 ```
 
 该 package 声明的最低 Rust 版本是 1.94。调用 `call` 或 `execute` 前需要导入 `Executor` trait；使用服务 trait 提供的方法前需要导入 `ExecutorService`。
@@ -235,7 +235,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 必须在消费 handle 前获取端点。丢弃结果 future 或取消端点都不会取消任务。只有任务仍处于 Pending 时取消才能获胜；它不能停止已经运行的任意代码。适用时应处理 `AlreadyRunning`、`AlreadyFinished` 和 `Unsupported`。调用 `cancel()` 可能同步清理执行器状态或析构捕获值，因此可能阻塞或 panic。保留端点会延长共享任务状态及取消回调所捕获状态的寿命；不再需要时应及时释放。
 
-`TaskCancellationHandle::new` 是供执行器提供者使用的适配入口。回调必须保留提供者完整的取消路径和记账。例如，Rayon 适配器必须保留 job 清理和 `finish_cancelling`；Tokio blocking 适配器必须保留排队任务记账及 `AbortHandle::abort`。`CancellableTaskHandle` 是 `qubit-executor` `^0.10` 提供的可选扩展 trait；既有 `TrackedTaskHandle` 实现无需实现它，只有需要该端点的泛型调用方才添加相应约束。实现此扩展 trait 的适配器版本必须依赖 `qubit-executor` `^0.10`。该接口不会改变旧的通用执行器 trait 契约。
+`TaskCancellationHandle::new` 是供执行器提供者使用的适配入口。回调必须保留提供者完整的取消路径和记账。例如，Rayon 适配器必须保留 job 清理和 `finish_cancelling`；Tokio blocking 适配器必须保留排队任务记账及 `AbortHandle::abort`。`CancellableTaskHandle` 是 `qubit-executor` `^0.11` 提供的可选扩展 trait；既有 `TrackedTaskHandle` 实现无需实现它，只有需要该端点的泛型调用方才添加相应约束。实现此扩展 trait 的适配器版本必须依赖 `qubit-executor` `^0.11`。该接口不会改变旧的通用执行器 trait 契约。
 
 ## 实现自定义执行器
 

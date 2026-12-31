@@ -4,7 +4,7 @@
 
 ## Purpose and Audience
 
-This guide targets Rust library and application authors using `qubit-executor` `^0.10`. It explains how to choose between the execution-strategy abstraction `Executor` and a lifecycle-managed `ExecutorService`, observe task results, schedule work, and shut services down without assuming that dropping a handle waits for worker resources.
+This guide targets Rust library and application authors using `qubit-executor` `^0.11`. It explains how to choose between the execution-strategy abstraction `Executor` and a lifecycle-managed `ExecutorService`, observe task results, schedule work, and shut services down without assuming that dropping a handle waits for worker resources.
 
 The crate is an execution abstraction. It does not select an async runtime, provide a bounded thread pool, or forcibly interrupt arbitrary Rust code.
 
@@ -66,7 +66,7 @@ The observable result is `42`. If submission itself fails, the outer `Result` co
 Add the crate to `Cargo.toml`:
 
 ```toml
-qubit-executor = "^0.10"
+qubit-executor = "^0.11"
 ```
 
 The package declares Rust 1.94 as its minimum Rust version. Import the `Executor` trait before calling `call` or `execute`, and import `ExecutorService` before using service methods supplied by the trait.
@@ -235,7 +235,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 The endpoint must be obtained before consuming the handle. Dropping the result future or cancellation endpoint does not cancel the task. Cancellation only wins while the task is pending; it cannot stop arbitrary code that is already running, and callers should handle `AlreadyRunning`, `AlreadyFinished`, and `Unsupported` where applicable. Calling `cancel()` may synchronously clean up executor state or captured values, so it can block or panic. Retaining an endpoint extends the lifetime of the shared task state and any state captured by its cancellation callback; drop it when it is no longer needed.
 
-`TaskCancellationHandle::new` is an adapter entry point for executor providers. Its callback must preserve the provider's complete cancellation path and accounting. For example, a Rayon adapter must retain job cleanup and `finish_cancelling`; a Tokio blocking adapter must retain queued-task accounting and `AbortHandle::abort`. `CancellableTaskHandle` is an opt-in extension trait available in `qubit-executor` `^0.10`; existing `TrackedTaskHandle` implementations do not need to implement it unless callers require the endpoint. Adapter releases that implement this extension trait must depend on `qubit-executor` `^0.10`. The trait does not change the legacy generic executor contracts.
+`TaskCancellationHandle::new` is an adapter entry point for executor providers. Its callback must preserve the provider's complete cancellation path and accounting. For example, a Rayon adapter must retain job cleanup and `finish_cancelling`; a Tokio blocking adapter must retain queued-task accounting and `AbortHandle::abort`. `CancellableTaskHandle` is an opt-in extension trait available in `qubit-executor` `^0.11`; existing `TrackedTaskHandle` implementations do not need to implement it unless callers require the endpoint. Adapter releases that implement this extension trait must depend on `qubit-executor` `^0.11`. The trait does not change the legacy generic executor contracts.
 
 ## Implement a custom executor
 

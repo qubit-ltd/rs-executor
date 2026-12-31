@@ -69,7 +69,7 @@ Ok(())
 在 `Cargo.toml` 中加入已发布的 crate：
 
 ```toml
-qubit-executor = "^0.10"
+qubit-executor = "^0.11"
 ```
 
 本 crate 要求 Rust 1.100.1 或更高版本。从源码构建还需要将 `rs-atomic` 检出到同级目录 `../rs-atomic`。

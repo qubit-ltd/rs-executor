@@ -1,6 +1,6 @@
 [package]
 name = "qubit-executor"
-version = "0.10.0"
+version = "0.11.0"
 edition = "2024"
 rust-version = "1.100.1"
 autobenches = false
@@ -53,11 +53,11 @@ parking_lot = "^0.12"
 thiserror = "^2.0"
 
 qubit-atomic = { version = "^0.19" }
-qubit-collections = "^0.3"
+qubit-collections = "^0.4"
 qubit-function = "^0.19"
-qubit-lock = { default-features = false, features = ["monitor", "parking-lot"], version = "^0.15" }
+qubit-lock = { default-features = false, features = ["monitor", "parking-lot"], version = "^0.16" }
 qubit-fast-cas = { version = "^0.4" }
-qubit-state-machine = { version = "^0.12", default-features = false, features = ["fast"] }
+qubit-state-machine = { version = "^0.13", default-features = false, features = ["fast"] }
 
 [dev-dependencies]
 tokio = { version = "^1.54", features = ["macros", "rt-multi-thread", "time"] }
